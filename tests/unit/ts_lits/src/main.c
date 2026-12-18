@@ -2,7 +2,8 @@
  * Copyright (c) 2026 ZephyrDB Contributors
  * SPDX-License-Identifier: Apache-2.0
  *
- * zdb_ts_export_lits() against the LittleFS backend.
+ * zdb_ts_export_lits() against the LittleFS backend (native_sim: plain,
+ * compact records, bounded streams) and the FCB backend (QEMU mps2/an385).
  *
  * vectors.h holds samples and the bytes the lits-rs reference encoder makes
  * of them (scripts/lits_vectors). The golden cases split blocks only where
@@ -10,6 +11,8 @@
  * and by decoding the sample's output with lits-convert.
  *
  * Streams persist on /lfs across tests, so every test uses its own name.
+ * FCB keeps one log for every stream name and has no watermark, so the FCB
+ * build runs a single golden case of its own.
  */
 
 #include <zephyr/kernel.h>
@@ -21,10 +24,47 @@
 #include "zephyrdb.h"
 #include "vectors.h"
 
+#if defined(CONFIG_ZDB_EVENTING)
+/* Flush events wake the forwarder; rollover events report discarded data. */
+static K_SEM_DEFINE(g_flushed, 0, 16);
+static uint32_t g_rollovers;
+static size_t g_rollover_bytes;
+static uint64_t g_last_watermark_evt;
+
+static void ts_listener(const zdb_ts_event_t *evt, void *user_ctx)
+{
+	ARG_UNUSED(user_ctx);
+	switch (evt->type) {
+	case ZDB_TS_EVENT_FLUSH:
+		if ((evt->status == ZDB_OK) && (evt->flushed_bytes > 0U)) {
+			k_sem_give(&g_flushed);
+		}
+		break;
+	case ZDB_TS_EVENT_ROLLOVER:
+		g_rollovers++;
+		g_rollover_bytes += evt->truncated_bytes;
+		break;
+	case ZDB_TS_EVENT_WATERMARK:
+		g_last_watermark_evt = evt->sample_ts_ms;
+		break;
+	default:
+		break;
+	}
+}
+
+static const zdb_ts_event_listener_t g_listeners[] = {
+	{.notify = ts_listener},
+};
+#endif
+
 static const zdb_cfg_t g_cfg = {
 	.kv_backend_fs = NULL,
 	.lfs_mount_point = "/lfs",
 	.work_q = &k_sys_work_q,
+#if defined(CONFIG_ZDB_EVENTING)
+	.ts_event_listeners = g_listeners,
+	.ts_event_listener_count = ARRAY_SIZE(g_listeners),
+#endif
 };
 
 ZDB_DEFINE_STATIC(g_db, g_cfg);
@@ -107,6 +147,44 @@ static void assert_bytes(const uint8_t *got, size_t got_len, const uint8_t *want
 			      want[i]);
 	}
 }
+
+#if defined(CONFIG_ZDB_TS_BACKEND_FCB)
+
+/*
+ * FCB: the log is shared by every stream name and starts empty on each QEMU
+ * boot, so it holds exactly these samples. Appends are written through.
+ */
+ZTEST(ts_lits, test_fcb_golden_temperature_file)
+{
+	zdb_ts_t ts;
+	zdb_ts_lits_export_cfg_t cfg = base_cfg();
+	zdb_ts_lits_export_result_t res;
+	zdb_status_t st;
+	uint64_t mark;
+
+	open_and_fill(&ts, "temp", temp_samples, ARRAY_SIZE(temp_samples), true);
+	cfg.value_format = LITS_FMT_INT_BASE10(-1);
+	cfg.include_name = true;
+	cfg.unit = "Cel";
+	cfg.file_framing = true;
+	st = zdb_ts_export_lits(&ts, ZDB_TS_WINDOW_ALL, &cfg, &res);
+	zassert_equal(st, ZDB_OK, "export: %d after %u samples", st, res.samples);
+	assert_bytes(g_cap.data, g_cap.len, temp_file, sizeof(temp_file), "temp file");
+	zassert_equal(res.samples, ARRAY_SIZE(temp_samples));
+
+	/* No watermark on FCB: the caller keeps last_ts_ms and windows from it. */
+	zassert_equal(zdb_ts_watermark_get(&ts, &mark), ZDB_ERR_UNSUPPORTED);
+	cfg = base_cfg();
+	zassert_equal(zdb_ts_export_lits(&ts,
+					 (zdb_ts_window_t){.from_ts_ms = temp_samples[49].ts_ms + 1U,
+							   .to_ts_ms = UINT64_MAX},
+					 &cfg, &res),
+		      ZDB_OK);
+	zassert_equal(res.samples, 10U);
+	(void)zdb_ts_close(&ts);
+}
+
+#else /* LittleFS */
 
 /* Named "temp" with name+unit metadata, matching the lits-rs vector. */
 ZTEST(ts_lits, test_golden_temperature_file_and_blocks)
@@ -326,3 +404,163 @@ ZTEST(ts_lits, test_sink_error_stops_export)
 	zassert_equal(res.bytes, g_cap.len);
 	(void)zdb_ts_close(&ts);
 }
+
+/*
+ * Export one stream while another is open and being written: the sink
+ * appends to stream A for every block of stream B it receives.
+ */
+#if CONFIG_ZDB_TS_MAX_STREAMS >= 2
+struct ms_ctx {
+	zdb_ts_t *other;
+	uint64_t next_ts;
+	struct capture *cap;
+};
+
+static zdb_status_t appending_sink(const uint8_t *data, size_t len, void *user_ctx)
+{
+	struct ms_ctx *m = user_ctx;
+	zdb_ts_sample_i64_t s = {.ts_ms = m->next_ts, .value = 7};
+
+	m->next_ts += 1000U;
+	zassert_equal(zdb_ts_append_i64(m->other, &s), ZDB_OK, "append to A from sink");
+	return capture_sink(data, len, m->cap);
+}
+
+ZTEST(ts_lits, test_export_one_stream_while_appending_another)
+{
+	zdb_ts_t a, b;
+	zdb_ts_lits_export_cfg_t cfg = base_cfg();
+	zdb_ts_lits_export_result_t res;
+	struct ms_ctx m = {.other = &a, .next_ts = 1000U, .cap = &g_cap};
+	static uint8_t first[sizeof(g_cap.data)];
+	size_t first_len;
+	uint32_t blocks_b;
+
+	open_and_fill(&a, "ms_a", temp_samples, 10, true);
+	open_and_fill(&b, "ms_b", temp_samples, ARRAY_SIZE(temp_samples), false);
+
+	cfg.block_size = 24;
+	cfg.sink = appending_sink;
+	cfg.user_ctx = &m;
+	zassert_equal(zdb_ts_export_lits(&b, ZDB_TS_WINDOW_ALL, &cfg, &res), ZDB_OK);
+	zassert_equal(res.samples, ARRAY_SIZE(temp_samples), "B intact");
+	zassert_true(res.blocks > 1U);
+	blocks_b = res.blocks;
+	memcpy(first, g_cap.data, g_cap.len);
+	first_len = g_cap.len;
+
+	/* B's output does not depend on A's activity... */
+	cfg = base_cfg();
+	cfg.block_size = 24;
+	zassert_equal(zdb_ts_export_lits(&b, ZDB_TS_WINDOW_ALL, &cfg, &res), ZDB_OK);
+	assert_bytes(g_cap.data, g_cap.len, first, first_len, "B re-export");
+
+	/* ...and A holds its own samples plus one per block of B. */
+	cfg = base_cfg();
+	zassert_equal(zdb_ts_export_lits(&a, ZDB_TS_WINDOW_ALL, &cfg, &res), ZDB_OK);
+	zassert_equal(res.samples, 10U + blocks_b, "A: own samples plus one per block of B");
+
+	(void)zdb_ts_close(&b);
+	(void)zdb_ts_close(&a);
+}
+#endif /* CONFIG_ZDB_TS_MAX_STREAMS >= 2 */
+
+#if defined(CONFIG_ZDB_EVENTING)
+/*
+ * Event-driven forwarding: a flush event wakes the forwarder, which exports
+ * everything past the watermark and moves the watermark on.
+ */
+static uint32_t forward_new(zdb_ts_t *ts)
+{
+	zdb_ts_lits_export_cfg_t cfg = base_cfg();
+	zdb_ts_lits_export_result_t res;
+	zdb_ts_window_t window = ZDB_TS_WINDOW_ALL;
+	uint64_t mark;
+
+	if (zdb_ts_watermark_get(ts, &mark) == ZDB_OK) {
+		window.from_ts_ms = mark + 1U;
+	}
+	zassert_equal(zdb_ts_export_lits(ts, window, &cfg, &res), ZDB_OK);
+	if (res.samples > 0U) {
+		zassert_equal(zdb_ts_watermark_set(ts, res.last_ts_ms), ZDB_OK);
+		zassert_equal(g_last_watermark_evt, res.last_ts_ms, "watermark event");
+	}
+	return res.samples;
+}
+
+ZTEST(ts_lits, test_flush_event_drives_export)
+{
+	zdb_ts_t ts;
+	uint32_t sent = 0U;
+
+	k_sem_reset(&g_flushed);
+	zassert_equal(zdb_ts_open(&g_db, "evt", &ts), ZDB_OK);
+
+	for (size_t i = 0; i < ARRAY_SIZE(temp_samples); i += 20U) {
+		zassert_equal(zdb_ts_append_batch_i64(&ts, &temp_samples[i], 20), ZDB_OK);
+		zassert_equal(zdb_ts_flush_sync(&ts, K_SECONDS(2)), ZDB_OK);
+		while (k_sem_take(&g_flushed, K_NO_WAIT) == 0) {
+			sent += forward_new(&ts);
+		}
+	}
+	zassert_equal(sent, ARRAY_SIZE(temp_samples), "each sample sent exactly once");
+	zassert_equal(forward_new(&ts), 0U, "nothing left");
+	(void)zdb_ts_close(&ts);
+}
+#endif /* CONFIG_ZDB_EVENTING */
+
+#if defined(CONFIG_ZDB_TS_ROLLOVER)
+/*
+ * A bounded stream that rolls over before the forwarder catches up loses
+ * unsent samples. The rollover event says data went; the export from the
+ * watermark resumes at the oldest retained sample, and the gap shows how much.
+ */
+ZTEST(ts_lits, test_rollover_past_watermark_is_detectable)
+{
+	zdb_ts_t ts;
+	zdb_ts_lits_export_cfg_t cfg = base_cfg();
+	zdb_ts_lits_export_result_t res;
+	zdb_ts_window_t window = ZDB_TS_WINDOW_ALL;
+	const uint32_t retained = (CONFIG_ZDB_TS_ROLLOVER_SEGMENT_BYTES / 28U) *
+				  CONFIG_ZDB_TS_ROLLOVER_MAX_SEGMENTS;
+	const uint32_t backlog = 3U * retained;
+	uint64_t mark;
+
+	zassert_equal(zdb_ts_open(&g_db, "roll", &ts), ZDB_OK);
+	for (uint32_t i = 0; i < 10U; i++) {
+		zdb_ts_sample_i64_t s = {.ts_ms = 1000U * (i + 1U), .value = i};
+
+		zassert_equal(zdb_ts_append_i64(&ts, &s), ZDB_OK);
+	}
+	zassert_equal(zdb_ts_flush_sync(&ts, K_SECONDS(2)), ZDB_OK);
+	zassert_equal(zdb_ts_export_lits(&ts, window, &cfg, &res), ZDB_OK);
+	zassert_equal(res.samples, 10U);
+	zassert_equal(zdb_ts_watermark_set(&ts, res.last_ts_ms), ZDB_OK);
+
+	/* The uplink is down: the backlog outgrows the stream's bound. */
+	g_rollovers = 0U;
+	g_rollover_bytes = 0U;
+	for (uint32_t i = 10U; i < 10U + backlog; i++) {
+		zdb_ts_sample_i64_t s = {.ts_ms = 1000U * (i + 1U), .value = i};
+
+		zassert_equal(zdb_ts_append_i64(&ts, &s), ZDB_OK);
+	}
+	zassert_equal(zdb_ts_flush_sync(&ts, K_SECONDS(2)), ZDB_OK);
+	zassert_true(g_rollovers > 0U, "rollover reported");
+	zassert_true(g_rollover_bytes > 0U);
+
+	zassert_equal(zdb_ts_watermark_get(&ts, &mark), ZDB_OK);
+	window.from_ts_ms = mark + 1U;
+	cfg = base_cfg();
+	zassert_equal(zdb_ts_export_lits(&ts, window, &cfg, &res), ZDB_OK);
+	zassert_true(res.samples < backlog, "some of the backlog is gone");
+	zassert_true(res.samples <= retained);
+	/* Expected next sample is mark + 1 s; the export starts later. */
+	zassert_true(res.first_ts_ms > mark + 1000U, "gap after watermark");
+	zassert_equal((res.first_ts_ms - mark) / 1000U - 1U, backlog - res.samples,
+		      "gap length matches the samples lost");
+	(void)zdb_ts_close(&ts);
+}
+#endif /* CONFIG_ZDB_TS_ROLLOVER */
+
+#endif /* CONFIG_ZDB_TS_BACKEND_FCB */
