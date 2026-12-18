@@ -1,0 +1,10 @@
+tests:
+  zephyrdb.unit.ts_lits:
+    harness: ztest
+    tags:
+      - zephyrdb
+      - unit
+      - ts
+      - lits
+    platform_allow:
+      - native_sim
