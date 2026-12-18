@@ -10,6 +10,7 @@ on:
 env:
   # Keep in sync with west.yml.
   ZEPHYR_REVISION: v4.4.1
+  LITS_ZEPHYR_REVISION: 08f06900107e95c9cc69400bc86c478f204f870c
 
 jobs:
   native_sim_tests:
@@ -39,6 +40,12 @@ jobs:
         python3 -m pip install --user -r zephyr/scripts/requirements.txt
 
         echo "ZEPHYR_BASE=$GITHUB_WORKSPACE/.west-zephyr/zephyr" >> "$GITHUB_ENV"
+
+    - name: Fetch lits-zephyr module
+      run: |
+        git clone https://github.com/lits-data/lits-zephyr "$GITHUB_WORKSPACE/.lits-zephyr"
+        git -C "$GITHUB_WORKSPACE/.lits-zephyr" checkout "$LITS_ZEPHYR_REVISION"
+        echo "LITS_ZEPHYR_DIR=$GITHUB_WORKSPACE/.lits-zephyr" >> "$GITHUB_ENV"
 
     - name: Run test suites (native_sim)
       run: |
@@ -83,6 +90,19 @@ jobs:
       run: |
         cd "$GITHUB_WORKSPACE/.west-zephyr"
         west sdk install -t arm-zephyr-eabi
+
+    - name: Fetch lits-zephyr module
+      run: |
+        git clone https://github.com/lits-data/lits-zephyr "$GITHUB_WORKSPACE/.lits-zephyr"
+        git -C "$GITHUB_WORKSPACE/.lits-zephyr" checkout "$LITS_ZEPHYR_REVISION"
+        echo "LITS_ZEPHYR_DIR=$GITHUB_WORKSPACE/.lits-zephyr" >> "$GITHUB_ENV"
+
+    - name: Run LiTS export sample on QEMU (mps2/an385)
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y qemu-system-arm
+        python3 "$ZEPHYR_BASE/scripts/twister" -T samples/ts_lits_export \
+          -p mps2/an385 -v --inline-logs -O twister-out-qemu
 
     - name: Build hardware tests for nRF52840dk
       run: |
