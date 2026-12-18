@@ -17,7 +17,7 @@ tests:
       type: multi_line
       regex:
         - "file: 240 samples, \\d+ blocks"
-        - "messages: 60 samples, \\d+ messages"
+        - "messages: 60 samples, \\d+ messages, \\d+ bytes, \\d+ export passes"
         - "ts_lits_export: PASS"
     platform_allow:
       - native_sim
