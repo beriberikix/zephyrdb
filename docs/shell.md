@@ -58,6 +58,10 @@ prints its usage.
 - `zdb ts flush async <stream>` — queue a flush on the work queue
 - `zdb ts recover <stream>` — scan and truncate a corrupt tail
 - `zdb ts watermark get|set|clear <stream> [ts_ms]` — consumer watermark
+- `zdb ts lits <stream> [exp10] [from_ms to_ms]` — dump the stream as a LiTS
+  file in hex (`CONFIG_ZDB_LITS`); `exp10` scales stored integers, e.g. `-1`
+  for tenths. Rebuild it with
+  `grep '^lits: ' log | cut -d' ' -f2 | xxd -r -p > stream.lits`
 
 ### Documents
 

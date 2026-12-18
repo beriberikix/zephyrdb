@@ -1,6 +1,6 @@
 # ZephyrDB Kconfig
 # Scope: Core, KV (NVS/ZMS), TS (LittleFS/FCB), DOC (LittleFS),
-# eventing (+zbus), stats, shell, and FlatBuffers helpers.
+# eventing (+zbus), stats, shell, and FlatBuffers/LiTS export helpers.
 # Every symbol here is consumed by code; planned features live in
 # GitHub issues, not in Kconfig.
 
@@ -365,6 +365,17 @@ config ZDB_FLATBUFFERS
 	  FlatBuffers for sending off-device, leaving stored data in
 	  ZephyrDB's own format. Requires the flatcc-zephyr module with
 	  CONFIG_FLATCC enabled.
+
+config ZDB_LITS
+	bool "Export time series as LiTS"
+	default n
+	depends on ZDB_TS && LITS
+	help
+	  Adds zdb_ts_export_lits(), which encodes a window of a
+	  time-series stream into LiTS (Lightweight Time Series) blocks for
+	  sending off-device or writing to a .lits file. Stored data stays in
+	  ZephyrDB's own format. Requires the lits-zephyr module with
+	  CONFIG_LITS enabled; blocks decode with lits-convert from lits-rs.
 
 config ZDB_DOC
 	bool "Enable document model (Stage 3)"

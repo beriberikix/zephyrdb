@@ -1,0 +1,13 @@
+/*
+ * QEMU (mps2/an385): reshape the board's RAM-backed simulated flash into the
+ * 4 x 4 KB sectors the FCB backend is configured for.
+ */
+
+&flash_sim0 {
+	reg = <0x00000000 0x4000>;
+	erase-block-size = <4096>;
+};
+
+&storage_partition {
+	reg = <0x00000000 0x4000>;
+};

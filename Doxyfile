@@ -24,6 +24,7 @@ PREDEFINED             = CONFIG_ZDB_KV=1 \
                          CONFIG_ZDB_EVENTING=1 \
                          CONFIG_ZDB_EVENTING_ZBUS=1 \
                          CONFIG_ZDB_FLATBUFFERS=1 \
+                         CONFIG_ZDB_LITS=1 \
                          CONFIG_ZDB_SHELL=1 \
                          __packed= \
                          "ZBUS_CHAN_DECLARE(chan)="

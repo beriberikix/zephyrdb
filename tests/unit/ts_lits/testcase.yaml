@@ -1,0 +1,33 @@
+common:
+  harness: ztest
+  tags:
+    - zephyrdb
+    - unit
+    - ts
+    - lits
+
+tests:
+  zephyrdb.unit.ts_lits:
+    platform_allow:
+      - native_sim
+  # Compact records: timestamps stored as deltas to a per-segment base.
+  zephyrdb.unit.ts_lits.delta:
+    platform_allow:
+      - native_sim
+    extra_configs:
+      - CONFIG_ZDB_TS_DELTA_ENCODING=y
+  # Bounded stream: 3 segments of 40 records, so 120 samples are retained.
+  zephyrdb.unit.ts_lits.rollover:
+    platform_allow:
+      - native_sim
+    extra_configs:
+      - CONFIG_ZDB_TS_ROLLOVER=y
+      - CONFIG_ZDB_TS_ROLLOVER_SEGMENT_BYTES=1120
+      - CONFIG_ZDB_TS_ROLLOVER_MAX_SEGMENTS=3
+  # FCB needs a real flash area, which QEMU's RAM-backed sim flash provides
+  # (prj_fcb.conf + boards/mps2_an385_fcb.overlay via FILE_SUFFIX).
+  zephyrdb.unit.ts_lits.fcb:
+    tags: fcb
+    platform_allow:
+      - mps2/an385
+    extra_args: FILE_SUFFIX=fcb

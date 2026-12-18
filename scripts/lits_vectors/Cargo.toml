@@ -1,0 +1,9 @@
+[package]
+name = "lits_vectors"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Generates tests/unit/ts_lits/src/vectors.h from the lits-rs reference encoder"
+
+[dependencies]
+lits-codec = { git = "https://github.com/lits-data/lits-rs", rev = "8f13f273244460d4b43e239e53c52fb284d6886f" }

@@ -21,3 +21,8 @@ manifest:
       path: modules/lib/flatcc-zephyr
       # Pull the upstream dvidelabs/flatcc sources the module wraps.
       submodules: true
+
+    - name: lits-zephyr
+      url: https://github.com/lits-data/lits-zephyr
+      revision: 08f06900107e95c9cc69400bc86c478f204f870c
+      path: modules/lib/lits

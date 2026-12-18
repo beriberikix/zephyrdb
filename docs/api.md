@@ -18,6 +18,7 @@ is hosted at <https://beriberikix.github.io/zephyrdb/>.
 - Document APIs are available when `CONFIG_ZDB_DOC=y` (requires a mounted
   filesystem, e.g. LittleFS).
 - FlatBuffers export helper requires `CONFIG_ZDB_FLATBUFFERS=y` and `CONFIG_FLATCC=y`.
+- LiTS export requires `CONFIG_ZDB_LITS=y` and `CONFIG_LITS=y`.
 - Eventing APIs are available when `CONFIG_ZDB_EVENTING=y`.
 - zbus adapter APIs are available when `CONFIG_ZDB_EVENTING_ZBUS=y`.
 - Shell commands are available when `CONFIG_ZDB_SHELL=y`.
@@ -298,6 +299,98 @@ format; these produce a copy. Both require `CONFIG_ZDB_FLATBUFFERS=y` and
 
 Passing `out_buf = NULL` reports the required size in `*out_len` without
 serializing into a buffer.
+
+## LiTS Export
+
+Encode a window of a time-series stream as [LiTS](https://lits-data.org)
+(Lightweight Time Series), a compact format built for MCUs and constrained
+links: slowly changing sensor data typically takes under one byte per sample,
+against 16 bytes for a raw `u64` timestamp and `i64` value. Stored data stays
+in ZephyrDB's own format; the export produces a copy. Requires
+`CONFIG_ZDB_LITS=y` and `CONFIG_LITS=y` from the
+[lits-zephyr](https://github.com/lits-data/lits-zephyr) module, which is in
+`west.yml`. Include `<lits/lits.h>` for the `LITS_*` constants.
+
+- `zdb_ts_export_lits(ts, window, cfg, out_result)` — walks the window
+  oldest-first, unflushed samples included, and hands output to `cfg->sink`.
+  With `file_framing` set the output is a `.lits` file (magic bytes, then each
+  block with its CRC); without it, each sink call is one standalone block sized
+  for one network message (a CoAP payload, a LoRaWAN uplink).
+
+`zdb_ts_lits_export_cfg_t`:
+
+| Field | Meaning |
+|---|---|
+| `value_format` | Integer `LITS_FMT_*`. `LITS_FMT_INT_BASE10(-1)` says a stored 231 means 23.1; values are exported unchanged. |
+| `time_unit` | `LITS_TIME_SECONDS(0..3)`, `_MINUTE`, `_HOUR`, `_DAY` or `_WEEK`; stored ms are divided down. Samples that collapse onto their predecessor's timestamp are skipped and counted. |
+| `time_zone` | `LITS_TZ_UNKNOWN` for Unix-epoch UTC, `LITS_TZ_OFFSET()` for local time, `LITS_TZ_RELATIVE` for boot-relative clocks. |
+| `include_name`, `unit` | Stream name and UCUM unit as LiTS metadata. |
+| `repeat_metadata` | Metadata in every block, so each message decodes alone. |
+| `block_buf`, `block_size` | Block buffer; its size is the maximum block size. |
+| `sink`, `user_ctx` | Output callback; a non-OK return stops the export and is returned. |
+
+`zdb_ts_lits_export_result_t` reports samples encoded and skipped, blocks and
+bytes delivered, and the first and last stored timestamps. Passing
+`last_ts_ms` to `zdb_ts_watermark_set()` once the receiver has the data, then
+exporting from `last_ts_ms + 1`, ships each sample once.
+
+### Forwarding with events
+
+Pair the export with `ZDB_TS_EVENT_FLUSH` to ship data as it reaches storage.
+Listeners run on the caller's time, so the listener only signals and a
+forwarder thread does the work:
+
+```c
+static void on_ts_event(const zdb_ts_event_t *evt, void *ctx)
+{
+    if (evt->type == ZDB_TS_EVENT_FLUSH && evt->flushed_bytes > 0) {
+        k_sem_give(&flushed);
+    }
+}
+
+/* forwarder thread, with its own zdb_ts_open() handle on the stream */
+k_sem_take(&flushed, K_FOREVER);
+if (zdb_ts_watermark_get(&ts, &mark) == ZDB_OK) {
+    window.from_ts_ms = mark + 1;
+}
+zdb_ts_export_lits(&ts, window, &cfg, &res);
+if (res.samples > 0) {
+    zdb_ts_watermark_set(&ts, res.last_ts_ms); /* after the uplink confirms */
+}
+```
+
+The export reads through a cursor, so another thread can keep appending to
+the same stream, or to other open streams, while it runs.
+
+### Bounded streams
+
+With `CONFIG_ZDB_TS_ROLLOVER`, a stream that fills before the forwarder
+catches up discards its oldest segments, unsent samples included. The export
+then resumes at the oldest retained sample. `ZDB_TS_EVENT_ROLLOVER` reports
+that data was discarded; while samples past the watermark are unsent, treat it
+as loss. For a fixed sampling interval, `res.first_ts_ms` against
+`watermark + interval` gives the size of the gap.
+
+### Backends
+
+The export works on every TS backend and storage format, compact records
+included. On FCB, all stream names share one log and there is no watermark,
+so keep `res.last_ts_ms` yourself and export from `last_ts_ms + 1`.
+
+A timestamp earlier than its predecessor's (a clock step back) starts a new
+block, since LiTS blocks are monotonic. The encoder state takes about 400
+bytes of stack besides the block buffer.
+
+Decode on the host with `lits-convert` from
+[lits-rs](https://github.com/lits-data/lits-rs):
+
+```bash
+lits-convert decode temperature.lits -o temperature.csv
+```
+
+`lits-convert` reads file framing; wrap standalone blocks as
+`"LiTS" + block + 0x00 + crc32_le(block)` first (see
+`scripts/lits_roundtrip.py`).
 
 ## Document Model
 
