@@ -3,6 +3,23 @@
 Notable changes per release. ZephyrDB is 0.x: the API may change between minor
 releases. On-disk formats are versioned and readers accept older ones.
 
+## Unreleased
+
+### Added
+
+- **LiTS export** (`CONFIG_ZDB_LITS`). `zdb_ts_export_lits()` encodes a window
+  of a time-series stream as [LiTS](https://lits-data.org) blocks through the
+  [lits-zephyr](https://github.com/lits-data/lits-zephyr) encoder, as a `.lits`
+  file or as standalone blocks sized for one network message. Slowly changing
+  sensor data takes under a byte per sample. Pairs with the consumed
+  watermark for exactly-once forwarding. lits-zephyr is added to `west.yml`.
+- `zdb ts lits <stream> [exp10] [from_ms to_ms]` shell command.
+- `samples/ts_lits_export`, which also runs under QEMU (`mps2/an385`), and
+  `scripts/lits_roundtrip.py`, which decodes its output with lits-rs and
+  diffs it against the source samples.
+- Test suite `unit/ts_lits`, byte-exact against the lits-rs reference encoder
+  (`scripts/lits_vectors` regenerates the vectors).
+
 ## v0.7.0 — events-focused refresh
 
 Eventing grew from key-value only to cover every model, but the documentation
