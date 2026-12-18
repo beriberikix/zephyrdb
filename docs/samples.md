@@ -129,9 +129,10 @@ Notes:
 ### ts_lits_export
 
 Records a simulated temperature and ships it off the device as LiTS: first the
-whole stream as a `.lits` file, then, after acknowledging it with the consumed
-watermark, only the new samples as standalone 51-byte blocks, one per LoRaWAN
-uplink.
+whole stream as a `.lits` file, acknowledged with the consumed watermark. Then
+it keeps recording while a forwarder thread, woken by `ZDB_TS_EVENT_FLUSH`,
+sends only the new samples as standalone 51-byte blocks, one per LoRaWAN
+uplink, moving the watermark after each pass.
 
 Build:
 
@@ -154,6 +155,8 @@ Notes:
 - `csv:` lines carry the source samples, `lits:` the file and `msg:` the
   messages, all in hex. The round-trip script decodes both with
   `lits-convert` and diffs them against the source.
+- The round trip checks that every sample was sent exactly once across the
+  forwarder's passes.
 - `boards/mps2_an385.overlay` mounts the board's RAM-backed simulated flash
   as LittleFS, so the sample runs unchanged under QEMU.
 

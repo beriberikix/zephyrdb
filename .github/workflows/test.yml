@@ -97,12 +97,12 @@ jobs:
         git -C "$GITHUB_WORKSPACE/.lits-zephyr" checkout "$LITS_ZEPHYR_REVISION"
         echo "LITS_ZEPHYR_DIR=$GITHUB_WORKSPACE/.lits-zephyr" >> "$GITHUB_ENV"
 
-    - name: Run LiTS export sample on QEMU (mps2/an385)
+    - name: Run LiTS export sample and FCB suite on QEMU (mps2/an385)
       run: |
         sudo apt-get update
         sudo apt-get install -y qemu-system-arm
         python3 "$ZEPHYR_BASE/scripts/twister" -T samples/ts_lits_export \
-          -p mps2/an385 -v --inline-logs -O twister-out-qemu
+          -T tests/unit/ts_lits -p mps2/an385 -v --inline-logs -O twister-out-qemu
 
     - name: Build hardware tests for nRF52840dk
       run: |

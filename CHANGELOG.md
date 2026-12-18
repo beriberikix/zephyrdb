@@ -14,11 +14,14 @@ releases. On-disk formats are versioned and readers accept older ones.
   sensor data takes under a byte per sample. Pairs with the consumed
   watermark for exactly-once forwarding. lits-zephyr is added to `west.yml`.
 - `zdb ts lits <stream> [exp10] [from_ms to_ms]` shell command.
-- `samples/ts_lits_export`, which also runs under QEMU (`mps2/an385`), and
+- `samples/ts_lits_export`, a flush-event-driven forwarder that also runs under QEMU (`mps2/an385`), and
   `scripts/lits_roundtrip.py`, which decodes its output with lits-rs and
   diffs it against the source samples.
 - Test suite `unit/ts_lits`, byte-exact against the lits-rs reference encoder
-  (`scripts/lits_vectors` regenerates the vectors).
+  (`scripts/lits_vectors` regenerates the vectors), run with plain and compact
+  records, a bounded stream and on FCB (QEMU). Covers exporting one stream
+  while another is written, flush-event-driven forwarding, and detecting a
+  rollover that discards unsent samples.
 
 ## v0.7.0 — events-focused refresh
 

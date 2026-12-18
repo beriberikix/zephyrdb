@@ -334,6 +334,49 @@ bytes delivered, and the first and last stored timestamps. Passing
 `last_ts_ms` to `zdb_ts_watermark_set()` once the receiver has the data, then
 exporting from `last_ts_ms + 1`, ships each sample once.
 
+### Forwarding with events
+
+Pair the export with `ZDB_TS_EVENT_FLUSH` to ship data as it reaches storage.
+Listeners run on the caller's time, so the listener only signals and a
+forwarder thread does the work:
+
+```c
+static void on_ts_event(const zdb_ts_event_t *evt, void *ctx)
+{
+    if (evt->type == ZDB_TS_EVENT_FLUSH && evt->flushed_bytes > 0) {
+        k_sem_give(&flushed);
+    }
+}
+
+/* forwarder thread, with its own zdb_ts_open() handle on the stream */
+k_sem_take(&flushed, K_FOREVER);
+if (zdb_ts_watermark_get(&ts, &mark) == ZDB_OK) {
+    window.from_ts_ms = mark + 1;
+}
+zdb_ts_export_lits(&ts, window, &cfg, &res);
+if (res.samples > 0) {
+    zdb_ts_watermark_set(&ts, res.last_ts_ms); /* after the uplink confirms */
+}
+```
+
+The export reads through a cursor, so another thread can keep appending to
+the same stream, or to other open streams, while it runs.
+
+### Bounded streams
+
+With `CONFIG_ZDB_TS_ROLLOVER`, a stream that fills before the forwarder
+catches up discards its oldest segments, unsent samples included. The export
+then resumes at the oldest retained sample. `ZDB_TS_EVENT_ROLLOVER` reports
+that data was discarded; while samples past the watermark are unsent, treat it
+as loss. For a fixed sampling interval, `res.first_ts_ms` against
+`watermark + interval` gives the size of the gap.
+
+### Backends
+
+The export works on every TS backend and storage format, compact records
+included. On FCB, all stream names share one log and there is no watermark,
+so keep `res.last_ts_ms` yourself and export from `last_ts_ms + 1`.
+
 A timestamp earlier than its predecessor's (a clock step back) starts a new
 block, since LiTS blocks are monotonic. The encoder state takes about 400
 bytes of stack besides the block buffer.
