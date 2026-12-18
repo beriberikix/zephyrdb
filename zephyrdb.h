@@ -1289,6 +1289,129 @@ extern "C"
 #endif
 #endif /* CONFIG_ZDB_FLATBUFFERS */
 
+#if defined(CONFIG_ZDB_LITS) && (CONFIG_ZDB_LITS)
+	/**
+	 * @brief Receives LiTS output from zdb_ts_export_lits().
+	 *
+	 * With ::zdb_ts_lits_export_cfg_t::file_framing unset, every call carries
+	 * exactly one finished block, ready to send as one message (e.g. a CoAP
+	 * payload). With it set, the calls are consecutive pieces of a LiTS file
+	 * (magic bytes, then each block followed by its end marker and CRC);
+	 * appending them in order produces a valid `.lits` file.
+	 *
+	 * @param data     Output bytes, valid only for the duration of the call.
+	 * @param len      Number of bytes in @p data.
+	 * @param user_ctx ::zdb_ts_lits_export_cfg_t::user_ctx.
+	 * @return ::ZDB_OK to continue; any other status stops the export and is
+	 *         returned by zdb_ts_export_lits().
+	 */
+	typedef zdb_status_t (*zdb_ts_lits_sink_t)(const uint8_t *data, size_t len, void *user_ctx);
+
+	/** @brief Settings for zdb_ts_export_lits(). */
+	typedef struct
+	{
+		/**
+		 * @brief LiTS value format (`LITS_FMT_*` from `<lits/lits.h>`).
+		 *
+		 * Integer formats only: `LITS_FMT_I*`, `LITS_FMT_U*`,
+		 * `LITS_FMT_INT_BASE10(exp)` and `LITS_FMT_INT_BASE2(exp)`. Scaled
+		 * formats describe what a stored value means, e.g. a stream of
+		 * deci-degrees exported with `LITS_FMT_INT_BASE10(-1)` decodes to
+		 * 23.1 for a stored 231. Values are exported unchanged.
+		 */
+		uint8_t value_format;
+		/**
+		 * @brief LiTS time unit (`LITS_TIME_*`) of the exported timestamps.
+		 *
+		 * Stored millisecond timestamps are divided down to this unit:
+		 * `LITS_TIME_SECONDS(0)` to `LITS_TIME_SECONDS(3)` (seconds to
+		 * milliseconds), `LITS_TIME_MINUTE`, `LITS_TIME_HOUR`,
+		 * `LITS_TIME_DAY` or `LITS_TIME_WEEK`. Samples that land on the same
+		 * exported timestamp as their predecessor are skipped and counted in
+		 * ::zdb_ts_lits_export_result_t::samples_skipped.
+		 */
+		uint8_t time_unit;
+		/**
+		 * @brief LiTS time zone (`LITS_TZ_*`).
+		 *
+		 * `LITS_TZ_UNKNOWN` for Unix-epoch timestamps in UTC,
+		 * `LITS_TZ_OFFSET()` for local time, or `LITS_TZ_RELATIVE` when the
+		 * stream's epoch is boot or the start of the measurement.
+		 */
+		uint8_t time_zone;
+		/** @brief Store the stream name as LiTS `Name` metadata. */
+		bool include_name;
+		/** @brief Optional UCUM unit (e.g. "Cel") stored as LiTS `Unit` metadata. */
+		const char *unit;
+		/** @brief Repeat the metadata in every block instead of the first only. */
+		bool repeat_metadata;
+		/** @brief Produce a LiTS file instead of standalone blocks (see ::zdb_ts_lits_sink_t). */
+		bool file_framing;
+		/**
+		 * @brief Block buffer; its size is the maximum block size.
+		 *
+		 * Size it for the transport: one CoAP payload, a flash page, or a
+		 * file system write. Larger blocks amortise the header (about 8
+		 * bytes plus metadata) over more samples.
+		 */
+		uint8_t *block_buf;
+		/** @brief Size of @ref block_buf in bytes. */
+		size_t block_size;
+		/** @brief Output callback. */
+		zdb_ts_lits_sink_t sink;
+		/** @brief Passed to @ref sink unchanged. */
+		void *user_ctx;
+	} zdb_ts_lits_export_cfg_t;
+
+	/** @brief Outcome of zdb_ts_export_lits(). */
+	typedef struct
+	{
+		uint32_t samples;         /**< Samples encoded. */
+		uint32_t samples_skipped; /**< Samples sharing a timestamp with their predecessor. */
+		uint32_t blocks;          /**< Blocks delivered to the sink. */
+		size_t bytes;             /**< Bytes delivered to the sink, framing included. */
+		uint64_t first_ts_ms;     /**< Stored timestamp of the first encoded sample. */
+		/**
+		 * @brief Stored timestamp of the last encoded sample.
+		 *
+		 * Pass it to zdb_ts_watermark_set() once the receiver has the
+		 * blocks, then export from `last_ts_ms + 1` next time.
+		 */
+		uint64_t last_ts_ms;
+	} zdb_ts_lits_export_result_t;
+
+	/**
+	 * @brief Encode a window of a stream as LiTS blocks.
+	 *
+	 * Walks @p window oldest-first, including samples not yet flushed, and
+	 * hands each finished block to the sink. A sample whose timestamp is
+	 * earlier than its predecessor's starts a new block, so out-of-order
+	 * appends are exported in stored order. Decode the output on the host
+	 * with `lits-convert decode` from lits-rs, or any LiTS decoder.
+	 *
+	 * The encoder state lives on the caller's stack (about 400 bytes on
+	 * 32-bit targets) in addition to the block buffer.
+	 *
+	 * @param ts         Open stream.
+	 * @param window     Inclusive timestamp window (::ZDB_TS_WINDOW_ALL for everything).
+	 * @param cfg        Export settings.
+	 * @param out_result Optional; filled with counts and the exported range.
+	 * @retval ZDB_OK              Export finished (also when the window is empty).
+	 * @retval ZDB_ERR_INVAL       NULL argument, missing buffer or sink, or a
+	 *                             format, unit or time zone LiTS does not accept.
+	 * @retval ZDB_ERR_NOMEM       @ref zdb_ts_lits_export_cfg_t::block_buf cannot
+	 *                             hold the header and one sample, or no cursor
+	 *                             slab block was free.
+	 * @retval ZDB_ERR_UNSUPPORTED A stored value does not fit a fixed-width
+	 *                             @ref zdb_ts_lits_export_cfg_t::value_format.
+	 * @retval ZDB_ERR_IO          Backend read failure.
+	 * @return Any status returned by the sink.
+	 */
+	zdb_status_t zdb_ts_export_lits(zdb_ts_t *ts, zdb_ts_window_t window,
+					const zdb_ts_lits_export_cfg_t *cfg,
+					zdb_ts_lits_export_result_t *out_result);
+#endif /* CONFIG_ZDB_LITS */
+
 /** @} */ /* zdb_ts */
 
 /**
