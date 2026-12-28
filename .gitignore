@@ -29,3 +29,5 @@ flash.bin
 *.swp
 *.swo
 .DS_Store
+scripts/lits_vectors/target/
+scripts/lits_vectors/Cargo.lock

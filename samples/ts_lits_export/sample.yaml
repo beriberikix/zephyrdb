@@ -1,0 +1,25 @@
+sample:
+  name: ZephyrDB LiTS export sample
+
+common:
+  tags:
+    - zephyrdb
+    - samples
+    - ts
+    - lits
+  integration_platforms:
+    - native_sim
+
+tests:
+  zephyrdb.samples.ts_lits_export:
+    harness: console
+    harness_config:
+      type: multi_line
+      regex:
+        - "file: 240 samples, \\d+ blocks"
+        - "messages: 60 samples, \\d+ messages, \\d+ bytes, \\d+ export passes"
+        - "ts_lits_export: PASS"
+    platform_allow:
+      - native_sim
+      - mps2/an385
+    timeout: 60

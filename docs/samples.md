@@ -126,6 +126,40 @@ Notes:
 - Every step is a hard failure, so the sample cannot pass while silently
   skipping the models it exists to demonstrate.
 
+### ts_lits_export
+
+Records a simulated temperature and ships it off the device as LiTS: first the
+whole stream as a `.lits` file, acknowledged with the consumed watermark. Then
+it keeps recording while a forwarder thread, woken by `ZDB_TS_EVENT_FLUSH`,
+sends only the new samples as standalone 51-byte blocks, one per LoRaWAN
+uplink, moving the watermark after each pass.
+
+Build:
+
+```bash
+west build -p always -s samples/ts_lits_export -b native_sim
+west build -t run | tee console.log
+# or on QEMU (Cortex-M3):
+west build -p always -s samples/ts_lits_export -b mps2/an385 && west build -t run
+```
+
+Check the output end to end with lits-rs:
+
+```bash
+python3 scripts/lits_roundtrip.py console.log --lits-convert path/to/lits-convert
+```
+
+Notes:
+
+- Needs the lits-zephyr module (`west update`, or `-DLITS_ZEPHYR_DIR=...`).
+- `csv:` lines carry the source samples, `lits:` the file and `msg:` the
+  messages, all in hex. The round-trip script decodes both with
+  `lits-convert` and diffs them against the source.
+- The round trip checks that every sample was sent exactly once across the
+  forwarder's passes.
+- `boards/mps2_an385.overlay` mounts the board's RAM-backed simulated flash
+  as LittleFS, so the sample runs unchanged under QEMU.
+
 ### doc_kv_blob
 
 Stores a structured record as a single KV value on boards without a

@@ -28,7 +28,9 @@ document intact rather than a truncated one.
 
 **Across all models** — bounded, statically sized allocation on the core and
 time-series paths; corruption detection with recovery; optional mutation
-events, with a zbus adapter; optional FlatBuffers export for transport; and a
+events, with a zbus adapter; optional FlatBuffers export for transport;
+optional [LiTS](https://lits-data.org) export, which ships time series at
+under a byte per sample; and a
 [`zdb` shell command tree](docs/shell.md).
 
 ## Quick Start
@@ -62,6 +64,8 @@ CONFIG_ZDB_TS_BACKEND_LITTLEFS=y
 CONFIG_ZDB_STATS=y
 CONFIG_FLATCC=y
 CONFIG_ZDB_FLATBUFFERS=y
+CONFIG_LITS=y
+CONFIG_ZDB_LITS=y
 ```
 
 ### 3. Initialize

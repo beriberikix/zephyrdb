@@ -182,7 +182,11 @@ static zdb_status_t zdb_ts_fcb_cursor_read_record(struct zdb_ts_core_ctx *ctx,
 
 	rc = fcb_getnext(&ctx->ts_fcb, &cctx->fcb_loc);
 	if (rc < 0) {
-		if (rc == -ENOENT) {
+		/*
+		 * fcb_getnext() reports the end of the log as -ENOTSUP (and an
+		 * empty log as -ENOENT on some versions); both mean "no more".
+		 */
+		if ((rc == -ENOENT) || (rc == -ENOTSUP)) {
 			return ZDB_ERR_NOT_FOUND;
 		}
 		return zdb_status_from_errno(rc);

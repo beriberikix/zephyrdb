@@ -1,0 +1,35 @@
+/*
+ * QEMU (mps2/an385): grow the board's RAM-backed simulated flash to 128 KB
+ * and mount it as LittleFS at /lfs.
+ */
+
+/delete-node/ &storage_partition;
+
+&flash_sim0 {
+	reg = <0x00000000 0x20000>;
+	erase-block-size = <4096>;
+
+	partitions {
+		lfs_partition: partition@0 {
+			label = "lfs";
+			reg = <0x00000000 0x20000>;
+		};
+	};
+};
+
+/ {
+	fstab {
+		compatible = "zephyr,fstab";
+		lfs: lfs {
+			compatible = "zephyr,fstab,littlefs";
+			read-size = <16>;
+			prog-size = <16>;
+			cache-size = <64>;
+			lookahead-size = <32>;
+			block-cycles = <512>;
+			partition = <&lfs_partition>;
+			mount-point = "/lfs";
+			automount;
+		};
+	};
+};
