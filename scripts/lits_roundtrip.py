@@ -58,9 +58,13 @@ def decode(tool, data, path):
     return lines[0], [(int(t), Decimal(v)) for t, v in (l.split(",") for l in lines[1:])]
 
 
+# Newer lits-convert appends the unit to the column name.
+HEADERS = ("time_ms,temperature", "time_ms,temperature_Cel")
+
+
 def compare(what, header, rows, expected):
     want = [(t, Decimal(v) / 10) for t, v in expected]
-    if header != "time_ms,temperature":
+    if header not in HEADERS:
         sys.exit(f"{what}: unexpected CSV header {header!r}")
     if rows != want:
         bad = next(i for i, (a, b) in enumerate(zip(rows + [None] * len(want), want)) if a != b)
@@ -93,7 +97,7 @@ def main():
 
     for i, msg in enumerate(messages):
         h, r = decode(args.lits_convert, as_file([msg]), out / f"message-{i}.lits")
-        if h != "time_ms,temperature" or not r:
+        if h not in HEADERS or not r:
             sys.exit(f"message {i} does not decode on its own")
     header, rows = decode(args.lits_convert, as_file(messages), out / "messages.lits")
     compare("messages", header, rows, csv[n_file:])
