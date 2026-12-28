@@ -5,10 +5,8 @@
 // reference encoder produces for them. zdb_ts_export_lits() must match these
 // byte for byte.
 //
-// Every case splits blocks only where the clock steps back, never because a
-// block is full: lits-rs at the pinned revision still uses a worst-case fit
-// rule, while lits-zephyr fills blocks with a tighter bound, so size-driven
-// splits differ between the two. Those are checked by decoding instead.
+// Blocks split where the clock steps back and where a block is full; lits-rs
+// and lits-zephyr apply the same fit rule, so both kinds match byte for byte.
 //
 //   cargo run --manifest-path scripts/lits_vectors/Cargo.toml > tests/unit/ts_lits/src/vectors.h
 
@@ -23,6 +21,7 @@ struct Case {
     fmt: ValueFormat,
     block_size: usize,
     metadata: bool,
+    repeat_metadata: bool,
 }
 
 fn rng(state: &mut u32) -> u32 {
@@ -58,12 +57,22 @@ fn backwards() -> Vec<(u64, i64)> {
     v
 }
 
+/// Noisy signal, so that groups of values are stored bit-packed.
+fn noise() -> Vec<(u64, i64)> {
+    let mut s = 7u32;
+    (0..96)
+        .map(|i| (1_700_000_000_000 + 1000 * i, 500 + (rng(&mut s) % 41) as i64 - 20))
+        .collect()
+}
+
 fn encode(c: &Case) -> Vec<Vec<u8>> {
     let mut cfg = Config::new(c.unit, c.tz, c.fmt);
     if c.metadata {
         cfg = cfg.with_metadata(ext::NAME, c.name).with_metadata(ext::UNIT, "Cel");
     }
-    let mut w = Writer::new(cfg, c.block_size).unwrap();
+    let mut w = Writer::new(cfg, c.block_size)
+        .unwrap()
+        .repeat_metadata(c.repeat_metadata);
     for &(t, v) in &c.samples {
         w.push(t / c.ms_per_unit, &[Value::Int(v)]).unwrap();
     }
@@ -91,6 +100,7 @@ fn main() {
             fmt: ValueFormat::IntBase10(-1),
             block_size: 256,
             metadata: true,
+            repeat_metadata: false,
         },
         Case {
             name: "subsec",
@@ -101,6 +111,7 @@ fn main() {
             fmt: ValueFormat::SInt(8),
             block_size: 128,
             metadata: false,
+            repeat_metadata: false,
         },
         Case {
             name: "backwards",
@@ -111,6 +122,29 @@ fn main() {
             fmt: ValueFormat::SInt(8),
             block_size: 256,
             metadata: false,
+            repeat_metadata: false,
+        },
+        Case {
+            name: "split",
+            samples: temperature(),
+            unit: TimeUnit::Seconds(3),
+            ms_per_unit: 1,
+            tz: TimeZone::Unknown,
+            fmt: ValueFormat::IntBase10(-1),
+            block_size: 32,
+            metadata: true,
+            repeat_metadata: true,
+        },
+        Case {
+            name: "noise",
+            samples: noise(),
+            unit: TimeUnit::Seconds(3),
+            ms_per_unit: 1,
+            tz: TimeZone::Unknown,
+            fmt: ValueFormat::SInt(8),
+            block_size: 48,
+            metadata: false,
+            repeat_metadata: false,
         },
     ];
 

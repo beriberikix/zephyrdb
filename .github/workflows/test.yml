@@ -10,7 +10,7 @@ on:
 env:
   # Keep in sync with west.yml.
   ZEPHYR_REVISION: v4.4.1
-  LITS_ZEPHYR_REVISION: 08f06900107e95c9cc69400bc86c478f204f870c
+  LITS_ZEPHYR_REVISION: 778dba1865a7079cf50647f8c26b36a7c6728816
 
 jobs:
   native_sim_tests:

@@ -6,4 +6,4 @@ publish = false
 description = "Generates tests/unit/ts_lits/src/vectors.h from the lits-rs reference encoder"
 
 [dependencies]
-lits-codec = { git = "https://github.com/lits-data/lits-rs", rev = "8f13f273244460d4b43e239e53c52fb284d6886f" }
+lits-codec = { git = "https://github.com/lits-data/lits-rs", rev = "538f2f11db71a1eb0fd6edf5a0d7b7c2dd2c1668" }

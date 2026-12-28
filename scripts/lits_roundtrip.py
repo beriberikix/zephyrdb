@@ -4,8 +4,9 @@
 
 Reads the sample's console log, rebuilds the LiTS file from the "lits:" lines
 and the network messages from the "msg:" lines, decodes both with
-`lits-convert decode` (from lits-rs), and compares the result with the
-"csv:" source samples the device printed.
+`lits-convert decode` (from lits-rs; needs a version that reads plain
+messages), and compares the result with the "csv:" source samples the device
+printed.
 
     python3 scripts/lits_roundtrip.py console.log [--lits-convert PATH] [--out DIR]
 """
@@ -15,7 +16,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import zlib
 from decimal import Decimal
 from pathlib import Path
 
@@ -39,14 +39,6 @@ def parse(log):
         else:
             messages[-1].append(rest)
     return csv, bytes.fromhex("".join(file_hex)), [bytes.fromhex("".join(m)) for m in messages]
-
-
-def as_file(blocks):
-    """LiTS file framing: magic, then each block + end marker + CRC-32 (LE)."""
-    out = bytearray(b"LiTS")
-    for b in blocks:
-        out += b + b"\x00" + zlib.crc32(b).to_bytes(4, "little")
-    return bytes(out)
 
 
 def decode(tool, data, path):
@@ -96,10 +88,10 @@ def main():
     print(f"file: {len(file_bytes)} bytes vs {raw} raw ({len(file_bytes) / n_file:.2f} B/sample)")
 
     for i, msg in enumerate(messages):
-        h, r = decode(args.lits_convert, as_file([msg]), out / f"message-{i}.lits")
+        h, r = decode(args.lits_convert, msg, out / f"message-{i}.bin")
         if h not in HEADERS or not r:
             sys.exit(f"message {i} does not decode on its own")
-    header, rows = decode(args.lits_convert, as_file(messages), out / "messages.lits")
+    header, rows = decode(args.lits_convert, b"\x00".join(messages), out / "messages.bin")
     compare("messages", header, rows, csv[n_file:])
     sizes = ", ".join(str(len(m)) for m in messages)
     print(f"messages: {len(messages)} blocks ({sizes} bytes), each decodes alone")

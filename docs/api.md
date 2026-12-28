@@ -378,8 +378,9 @@ included. On FCB, all stream names share one log and there is no watermark,
 so keep `res.last_ts_ms` yourself and export from `last_ts_ms + 1`.
 
 A timestamp earlier than its predecessor's (a clock step back) starts a new
-block, since LiTS blocks are monotonic. The encoder state takes about 400
-bytes of stack besides the block buffer.
+block, since LiTS blocks are monotonic. On Cortex-M3,
+`zdb_ts_export_lits()` has a stack frame of about 400 bytes, encoder state
+included; allow more for what it calls and for your sink.
 
 Decode on the host with `lits-convert` from
 [lits-rs](https://github.com/lits-data/lits-rs):
@@ -388,9 +389,8 @@ Decode on the host with `lits-convert` from
 lits-convert decode temperature.lits -o temperature.csv
 ```
 
-`lits-convert` reads file framing; wrap standalone blocks as
-`"LiTS" + block + 0x00 + crc32_le(block)` first (see
-`scripts/lits_roundtrip.py`).
+`lits-convert` also reads standalone blocks, one per input or several
+separated by `0x00`.
 
 ## Document Model
 

@@ -6,9 +6,9 @@
  * compact records, bounded streams) and the FCB backend (QEMU mps2/an385).
  *
  * vectors.h holds samples and the bytes the lits-rs reference encoder makes
- * of them (scripts/lits_vectors). The golden cases split blocks only where
- * the clock steps back; size-driven splitting is checked structurally here
- * and by decoding the sample's output with lits-convert.
+ * of them (scripts/lits_vectors), including blocks split because the clock
+ * stepped back or the block was full. The sample's output is also checked by
+ * decoding it with lits-convert.
  *
  * Streams persist on /lfs across tests, so every test uses its own name.
  * FCB keeps one log for every stream name and has no watermark, so the FCB
@@ -264,6 +264,59 @@ ZTEST(ts_lits, test_golden_clock_backwards_splits_block)
 	zassert_equal(zdb_ts_export_lits(&ts, ZDB_TS_WINDOW_ALL, &cfg, &res), ZDB_OK);
 	assert_bytes(g_cap.data, g_cap.len, backwards_file, sizeof(backwards_file),
 		     "backwards file");
+	(void)zdb_ts_close(&ts);
+}
+
+/* Exports blocks and a file, and compares both with the reference encoder. */
+static void assert_golden_split(zdb_ts_t *ts, zdb_ts_lits_export_cfg_t cfg,
+				const uint8_t *blocks, size_t blocks_len,
+				const size_t *lens, size_t count, const uint8_t *file,
+				size_t file_len)
+{
+	zdb_ts_lits_export_result_t res;
+
+	zassert_true(count > 1U, "vector does not split");
+	zassert_equal(zdb_ts_export_lits(ts, ZDB_TS_WINDOW_ALL, &cfg, &res), ZDB_OK);
+	zassert_equal(res.blocks, count);
+	for (size_t i = 0; i < count; i++) {
+		zassert_equal(g_cap.call_len[i], lens[i], "block %zu length", i);
+	}
+	assert_bytes(g_cap.data, g_cap.len, blocks, blocks_len, "blocks");
+
+	g_cap.len = 0;
+	g_cap.calls = 0;
+	cfg.file_framing = true;
+	zassert_equal(zdb_ts_export_lits(ts, ZDB_TS_WINDOW_ALL, &cfg, &res), ZDB_OK);
+	assert_bytes(g_cap.data, g_cap.len, file, file_len, "file");
+}
+
+/* Full blocks split where lits-rs splits them, with metadata in every block. */
+ZTEST(ts_lits, test_golden_full_blocks_repeat_metadata)
+{
+	zdb_ts_t ts;
+	zdb_ts_lits_export_cfg_t cfg = base_cfg();
+
+	open_and_fill(&ts, "split", split_samples, ARRAY_SIZE(split_samples), true);
+	cfg.value_format = LITS_FMT_INT_BASE10(-1);
+	cfg.block_size = 32;
+	cfg.include_name = true;
+	cfg.unit = "Cel";
+	cfg.repeat_metadata = true;
+	assert_golden_split(&ts, cfg, split_blocks, sizeof(split_blocks), split_block_lens,
+			    ARRAY_SIZE(split_block_lens), split_file, sizeof(split_file));
+	(void)zdb_ts_close(&ts);
+}
+
+/* The same with a noisy signal, which uses bit-packed groups. */
+ZTEST(ts_lits, test_golden_full_blocks_packed)
+{
+	zdb_ts_t ts;
+	zdb_ts_lits_export_cfg_t cfg = base_cfg();
+
+	open_and_fill(&ts, "noise", noise_samples, ARRAY_SIZE(noise_samples), true);
+	cfg.block_size = 48;
+	assert_golden_split(&ts, cfg, noise_blocks, sizeof(noise_blocks), noise_block_lens,
+			    ARRAY_SIZE(noise_block_lens), noise_file, sizeof(noise_file));
 	(void)zdb_ts_close(&ts);
 }
 
