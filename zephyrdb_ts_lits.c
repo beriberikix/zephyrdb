@@ -196,7 +196,7 @@ zdb_status_t zdb_ts_export_lits(zdb_ts_t *ts, zdb_ts_window_t window,
 		value.i = sample.value;
 
 		rc = lits_encoder_add(&enc, t, &value);
-		if (rc == -ENOSPC) {
+		if (rc == -ENOSPC || rc == -ETIME) {
 			/* Block full, or the clock went backwards: start a new block. */
 			st = zdb_lits_emit_block(&out, &enc);
 			if (st != ZDB_OK) {
