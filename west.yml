@@ -11,7 +11,7 @@ manifest:
     - name: zephyr
       remote: zephyrproject
       # Pinned release: first tag family shipping <zephyr/kvss/zms.h> (v4.4.x)
-      revision: v4.4.1
+      revision: v4.4.3
       path: tools/zephyr
       import: true
 

@@ -3,6 +3,14 @@
 Notable changes per release. ZephyrDB is 0.x: the API may change between minor
 releases. On-disk formats are versioned and readers accept older ones.
 
+## Unreleased
+
+### Changed
+
+- Zephyr is pinned to v4.4.3 (was v4.4.1). It fixes a ZMS mount error that
+  could corrupt stored data, which affects the ZMS key-value backend, and a
+  file handle leak when truncating a file on open fails.
+
 ## v0.7.0 — events-focused refresh
 
 Eventing grew from key-value only to cover every model, but the documentation
