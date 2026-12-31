@@ -32,12 +32,12 @@ extern "C"
 /** @brief Major version of this library. */
 #define ZDB_VERSION_MAJOR 0
 /** @brief Minor version of this library. */
-#define ZDB_VERSION_MINOR 7
+#define ZDB_VERSION_MINOR 8
 /** @brief Patch version of this library. */
-#define ZDB_VERSION_PATCH 1
+#define ZDB_VERSION_PATCH 0
 
 /** @brief Version as a printable "MAJOR.MINOR.PATCH" string. */
-#define ZDB_VERSION_STRING "0.7.1"
+#define ZDB_VERSION_STRING "0.8.0"
 
 /** @} */ /* zdb_version */
 

@@ -51,7 +51,7 @@ manifest:
     - name: zephyrdb
       url: https://github.com/beriberikix/zephyrdb
       path: modules/lib/zephyrdb
-      revision: v0.7.1
+      revision: v0.8.0
 ```
 
 ### 2. Enable in prj.conf
