@@ -38,8 +38,9 @@ Backend fixtures:
 
 ## Running locally
 
-From a west workspace whose `zephyr` matches this repo's `west.yml` pin,
-with the matching Zephyr SDK installed:
+From a west workspace with a
+[supported Zephyr release](../docs/compatibility.md) (this repo's `west.yml`
+pins the default) and the matching Zephyr SDK installed:
 
 ```bash
 # Everything CI runs on native_sim:

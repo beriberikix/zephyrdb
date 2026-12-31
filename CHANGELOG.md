@@ -3,6 +3,16 @@
 Notable changes per release. ZephyrDB is 0.x: the API may change between minor
 releases. On-disk formats are versioned and readers accept older ones.
 
+## Unreleased
+
+### Added
+
+- Support for every stable Zephyr release from v4.4.0 on: v4.4.0 to v4.4.3,
+  v4.5.0 and v4.5.1. Support follows Zephyr's own support window, including
+  LTS; see `docs/compatibility.md`.
+- A build warning when the ZMS key-value backend is used on Zephyr older than
+  v4.4.3, where mounting ZMS can corrupt stored data.
+
 ## v0.7.1
 
 Maintenance release. No API or on-disk format changes. Requires Zephyr v4.4.3.
