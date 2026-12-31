@@ -5,6 +5,11 @@ releases. On-disk formats are versioned and readers accept older ones.
 
 ## Unreleased
 
+### Added
+
+- Storage upgrade tests: CI writes data under each supported Zephyr release and
+  uses it under every newer one.
+
 ### Changed
 
 - flatcc-zephyr is pinned to its

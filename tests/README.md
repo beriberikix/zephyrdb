@@ -23,6 +23,7 @@ the real Kconfig — no source-inclusion or fake `CONFIG_*` definitions.
 | `unit/shell_fcb` | `zephyrdb.unit.shell_fcb` | FCB | The FCB time-series paths, which no other configuration compiles. `build_only`: FCB needs a real flash area that native_sim does not provide |
 | `integration/workflows` | `zephyrdb.integration.workflows` | ZMS + LittleFS | KV/TS/DOC on one instance, single-stream semantics, independent cursors, health, stats export/validate |
 | `samples/verify` | `zephyrdb.samples.verify` | ZMS + LittleFS | The critical path of each sample (kv_basic, ts_basic, doc_basic) |
+| `upgrade/storage` | `zephyrdb.upgrade.storage.zms`, `.nvs` | ZMS or NVS + LittleFS | Stored data stays readable and writable across Zephyr releases: KV after garbage collection, deletes and the key index; time-series samples and watermark (standard records, and compact records in bounded streams); documents of every field type. See [Storage upgrades](#storage-upgrades) |
 | `hardware/persistence_nrf52840dk` | `zephyrdb.hardware.persistence` | NVS + LittleFS on real flash | KV close/reopen persistence, TS append-log growth, recovery, multi-field DOC persistence. `build_only` in CI. |
 
 `unit/kv_common/` holds the KV suite source shared by the ZMS and NVS apps.
@@ -35,6 +36,22 @@ Backend fixtures:
   0x100000 with a `zephyr,fstab,littlefs` automount at `/lfs`.
 - On nrf52840dk the hardware suite reuses the (MCUboot-less) `slot1_partition`
   for LittleFS and `storage_partition` for NVS.
+
+## Storage upgrades
+
+`upgrade/storage` writes a known data set, checks it, keeps using it, and checks
+it again. Twister runs those steps in one image, which covers
+reopening the database on the same Zephyr release. `upgrade/run_pairs.py` splits them across two images: the
+older Zephyr release writes the simulated flash and the newer one does the rest.
+CI runs it for every pair of supported releases in the run.
+
+To run it locally, build the suite with Twister under each release and copy the
+images to `<images>/<version>/<variant>/zephyr.exe`, for example
+`images/v4.4.3/zephyrdb.upgrade.storage.zms/zephyr.exe`. Then:
+
+```bash
+python3 tests/upgrade/run_pairs.py images
+```
 
 ## Running locally
 
