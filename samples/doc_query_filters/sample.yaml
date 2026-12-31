@@ -1,0 +1,16 @@
+sample:
+  name: ZephyrDB document query filters
+
+common:
+  tags:
+    - zephyrdb
+    - samples
+    - flatbuffers
+  integration_platforms:
+    - native_sim
+
+tests:
+  zephyrdb.samples.doc_query_filters:
+    build_only: true
+    platform_allow:
+      - native_sim

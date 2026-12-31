@@ -1,0 +1,16 @@
+sample:
+  name: ZephyrDB document lifecycle with FlatBuffers export
+
+common:
+  tags:
+    - zephyrdb
+    - samples
+    - flatbuffers
+  integration_platforms:
+    - native_sim
+
+tests:
+  zephyrdb.samples.doc_basic:
+    build_only: true
+    platform_allow:
+      - native_sim

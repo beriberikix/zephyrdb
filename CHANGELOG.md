@@ -3,6 +3,16 @@
 Notable changes per release. ZephyrDB is 0.x: the API may change between minor
 releases. On-disk formats are versioned and readers accept older ones.
 
+## Unreleased
+
+### Changed
+
+- flatcc-zephyr is pinned to its
+  [v0.1.0](https://github.com/beriberikix/flatcc-zephyr/releases/tag/v0.1.0)
+  release, which moves FlatCC to v0.6.4.
+- The FlatBuffers export tests and samples are now tested on every supported
+  Zephyr release.
+
 ## v0.8.0
 
 Support for multiple Zephyr releases. No API or on-disk format changes. Requires
