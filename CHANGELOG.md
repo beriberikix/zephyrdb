@@ -3,7 +3,9 @@
 Notable changes per release. ZephyrDB is 0.x: the API may change between minor
 releases. On-disk formats are versioned and readers accept older ones.
 
-## Unreleased
+## v0.7.1
+
+Maintenance release. No API or on-disk format changes. Requires Zephyr v4.4.3.
 
 ### Changed
 
