@@ -24,14 +24,21 @@ combination.
 
 ## Support policy
 
+ZephyrDB follows
+[Zephyr's support window](https://docs.zephyrproject.org/latest/releases/index.html),
+starting with Zephyr 4.4.
+
 - **What is supported:** every stable Zephyr release from v4.4.0 on, including
-  patch releases. Release candidates and Zephyr `main` are not supported.
+  patch releases, for as long as Zephyr supports its series. Release candidates
+  and Zephyr `main` are not supported.
+- **LTS releases:** a Zephyr LTS series from 4.4 on is supported for its full
+  LTS period. Zephyr 3.7 LTS predates the 4.4 baseline and is not supported.
 - **When support is added:** a new Zephyr release is supported once it passes
   the ZephyrDB test suites and is listed in the table above.
-- **When support ends:** a series can be dropped after Zephyr's
-  [end-of-life date](https://docs.zephyrproject.org/latest/releases/index.html)
-  for it. This happens only in a ZephyrDB minor release and is announced in the
-  [changelog](https://github.com/beriberikix/zephyrdb/blob/main/CHANGELOG.md).
+- **When support ends:** on Zephyr's end-of-life date for the series. The next
+  ZephyrDB minor release removes it from the table and the test list, and the
+  [changelog](https://github.com/beriberikix/zephyrdb/blob/main/CHANGELOG.md)
+  announces it. Earlier ZephyrDB releases keep working with it.
 - **Version-specific features:** a feature that needs a newer Zephyr release
   documents that requirement. Everything else works on all supported releases.
 

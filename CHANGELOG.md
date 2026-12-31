@@ -8,7 +8,8 @@ releases. On-disk formats are versioned and readers accept older ones.
 ### Added
 
 - Support for every stable Zephyr release from v4.4.0 on: v4.4.0 to v4.4.3,
-  v4.5.0 and v4.5.1. `docs/compatibility.md` describes the support policy.
+  v4.5.0 and v4.5.1. Support follows Zephyr's own support window, including
+  LTS; see `docs/compatibility.md`.
 - A build warning when the ZMS key-value backend is used on Zephyr older than
   v4.4.3, where mounting ZMS can corrupt stored data.
 

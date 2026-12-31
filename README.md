@@ -34,9 +34,10 @@ events, with a zbus adapter; optional FlatBuffers export for transport; and a
 
 ## Zephyr Compatibility
 
-ZephyrDB supports every stable Zephyr release from v4.4.0 on, including patch
-releases, until Zephyr ends support for the series. The latest patch of each
-series is recommended: currently **v4.4.3** and **v4.5.1**. See
+ZephyrDB follows Zephyr's support window: every stable release from v4.4.0 on,
+including patch releases, is supported until Zephyr ends support for its series,
+and LTS series for their full LTS period. The latest patch of each series is
+recommended: currently **v4.4.3** and **v4.5.1**. See
 [Zephyr Compatibility](docs/compatibility.md) for the full list, the support
 policy, and a caution about ZMS on releases before v4.4.3.
 
