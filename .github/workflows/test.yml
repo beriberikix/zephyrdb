@@ -122,9 +122,13 @@ jobs:
         echo "ZEPHYR_BASE=$GITHUB_WORKSPACE/.west-zephyr/zephyr" >> "$GITHUB_ENV"
 
     - name: Install Zephyr SDK (arm-zephyr-eabi)
+      env:
+        # Anonymous GitHub API requests hit the shared runner rate limit.
+        GITHUB_TOKEN: ${{ github.token }}
       run: |
         cd "$GITHUB_WORKSPACE/.west-zephyr"
-        west sdk install -t arm-zephyr-eabi
+        west sdk install -t arm-zephyr-eabi \
+          --personal-access-token "$GITHUB_TOKEN"
 
     - name: Build hardware tests for nRF52840dk
       run: |
