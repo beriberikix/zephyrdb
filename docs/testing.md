@@ -16,7 +16,9 @@ Use the board based on what you want to validate.
 | Backend behavior on real flash | `nrf52840dk` | Validates NVS/ZMS/FCB/LittleFS wear, timing, and persistence on hardware |
 | Final application validation | Production hardware | Validates board-specific runtime behavior |
 
-## Compatibility Matrix
+## Board Compatibility
+
+For supported Zephyr versions, see [Zephyr Compatibility](compatibility.md).
 
 | Capability | native_sim | nrf52840dk |
 |---|---|---|

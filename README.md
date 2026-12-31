@@ -2,6 +2,7 @@
 
 [![docs](https://img.shields.io/github/actions/workflow/status/beriberikix/zephyrdb/docs.yml?branch=main&label=docs)](https://beriberikix.github.io/zephyrdb/)
 [![tests](https://img.shields.io/github/actions/workflow/status/beriberikix/zephyrdb/test.yml?branch=main&label=tests)](https://github.com/beriberikix/zephyrdb/actions/workflows/test.yml)
+[![Zephyr 4.4 | 4.5](https://img.shields.io/badge/Zephyr-4.4%20%7C%204.5-blue)](docs/compatibility.md)
 
 Embedded multi-model database for Zephyr RTOS, designed for memory-constrained systems.
 
@@ -30,6 +31,14 @@ document intact rather than a truncated one.
 time-series paths; corruption detection with recovery; optional mutation
 events, with a zbus adapter; optional FlatBuffers export for transport; and a
 [`zdb` shell command tree](docs/shell.md).
+
+## Zephyr Compatibility
+
+ZephyrDB supports every stable Zephyr release from v4.4.0 on, including patch
+releases, until Zephyr ends support for the series. The latest patch of each
+series is recommended: currently **v4.4.3** and **v4.5.1**. See
+[Zephyr Compatibility](docs/compatibility.md) for the full list, the support
+policy, and a caution about ZMS on releases before v4.4.3.
 
 ## Quick Start
 
@@ -91,6 +100,7 @@ For a complete standalone application example, see [zephyrdb-example](https://gi
 - [API Reference](docs/api.md)
 - [Architecture](docs/architecture.md)
 - [Configuration](docs/configuration.md)
+- [Zephyr Compatibility](docs/compatibility.md)
 - [Testing Guide](docs/testing.md)
 - [Samples Guide](docs/samples.md)
 - [Shell Guide](docs/shell.md)

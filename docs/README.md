@@ -12,6 +12,7 @@ repository root (output in `doxygen/html`).
 - [API Reference](api.md)
 - [Architecture](architecture.md)
 - [Configuration](configuration.md)
+- [Zephyr Compatibility](compatibility.md)
 - [Testing Guide](testing.md)
 - [Samples Guide](samples.md)
 - [Shell Guide](shell.md)
