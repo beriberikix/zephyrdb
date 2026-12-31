@@ -77,7 +77,9 @@ hardware suite for the nRF52840 DK.
 | Weekly, and manual runs | Every supported release, plus Zephyr `main` |
 
 Failures on Zephyr `main` do not fail the run; they give early notice of
-upcoming changes.
+upcoming changes. Weekly runs, and manual runs on ZephyrDB's `main` branch,
+report them in a GitHub issue titled *ZephyrDB CI fails on Zephyr main*, adding
+a comment if that issue is already open.
 
 ## Maintaining the version list
 

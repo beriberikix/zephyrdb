@@ -157,3 +157,50 @@ jobs:
            [ "${{ needs.hardware_build.result }}" != "success" ]; then
           exit 1
         fi
+
+  # Zephyr main may fail without failing the run, so report it as an issue.
+  report_zephyr_main:
+    name: Report Zephyr main failures
+    runs-on: ubuntu-latest
+    needs: [native_sim_tests, hardware_build]
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    permissions:
+      actions: read
+      issues: write
+
+    steps:
+    - name: Open or update the tracking issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        TITLE: ZephyrDB CI fails on Zephyr main
+      run: |
+        # needs.*.result hides failures allowed by continue-on-error, so read
+        # the job and step results from the API.
+        failed="$(gh api --paginate \
+          "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+          --jq '.jobs[]
+                | select(.name | endswith("Zephyr main)"))
+                | select(.conclusion != "success"
+                         or any(.steps[]; .conclusion == "failure"))
+                | "- [\(.name)](\(.html_url))"')"
+        if [ -z "$failed" ]; then
+          echo "Zephyr main passed."
+          exit 0
+        fi
+
+        body="$(printf '%s\n\n%s\n\n%s\n' \
+          "These jobs failed against Zephyr \`main\` in [this run]($RUN_URL):" \
+          "$failed" \
+          "Supported Zephyr releases are reported separately by the run result.")"
+        number="$(gh issue list --state open --limit 500 --json number,title \
+          --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")"
+        if [ -n "$number" ]; then
+          gh issue comment "$number" --body "$body"
+        else
+          gh issue create --title "$TITLE" --body "$body"
+        fi
