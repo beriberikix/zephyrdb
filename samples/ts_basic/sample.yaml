@@ -23,3 +23,19 @@ tests:
     platform_allow:
       - native_sim
     timeout: 20
+  zephyrdb.samples.ts_basic.littlefs:
+    extra_args: EXTRA_DTC_OVERLAY_FILE=native_sim_littlefs.overlay
+    extra_configs:
+      - CONFIG_FLASH=y
+      - CONFIG_FLASH_MAP=y
+      - CONFIG_FLASH_PAGE_LAYOUT=y
+      - CONFIG_FILE_SYSTEM_LITTLEFS=y
+      - CONFIG_FS_LITTLEFS_FMP_DEV=y
+    harness: console
+    harness_config:
+      type: one_line
+      regex:
+        - "TS sample PASS: avg=100.000000 points=1"
+    platform_allow:
+      - native_sim
+    timeout: 20
