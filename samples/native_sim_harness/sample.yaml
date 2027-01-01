@@ -1,0 +1,21 @@
+sample:
+  name: ZephyrDB FlatBuffers export harness
+
+common:
+  tags:
+    - zephyrdb
+    - samples
+    - flatbuffers
+  integration_platforms:
+    - native_sim
+
+tests:
+  zephyrdb.samples.native_sim_harness:
+    harness: console
+    harness_config:
+      type: one_line
+      regex:
+        - "PASS: native_sim harness exported .* bytes"
+    timeout: 20
+    platform_allow:
+      - native_sim

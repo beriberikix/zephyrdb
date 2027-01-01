@@ -68,7 +68,10 @@ storage, so they do not cover data written under an earlier Zephyr release.
 ## How releases are tested
 
 Each version runs the test suites and samples on `native_sim` and builds the
-hardware suite for the nRF52840 DK.
+hardware suite for the nRF52840 DK. The `native_sim` run includes the
+FlatBuffers export tests and samples, built with the
+[flatcc-zephyr](https://github.com/beriberikix/flatcc-zephyr) release pinned in
+`west.yml`.
 
 | When | Zephyr versions |
 |---|---|

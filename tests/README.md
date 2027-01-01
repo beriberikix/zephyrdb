@@ -78,18 +78,22 @@ Several suites build with non-default Kconfig values so a bound is reachable
 in a test — the aggregate cap, stream slots, and segment sizes, among others.
 Their `prj.conf` says which and why.
 
+## FlatBuffers export
+
+The export tests are guarded by `CONFIG_ZDB_FLATBUFFERS`, which is off by
+default. CI runs them in a second pass with the flatcc-zephyr release pinned in
+`west.yml`. To run them from a workspace that has the module:
+
+```bash
+python3 $ZEPHYR_BASE/scripts/twister -T tests/unit/doc_basic -T tests/unit/ts_basic \
+        -p native_sim --extra-args=CONFIG_FLATCC=y \
+        --extra-args=CONFIG_ZDB_FLATBUFFERS=y
+```
+
 ## Known coverage gaps
 
 - The FCB TS backend has no dedicated suite (aggregation and recovery are
   unsupported/no-op there; see `docs/api.md`).
-- FlatBuffers export tests are guarded by `CONFIG_ZDB_FLATBUFFERS` and off by
-  default because CI's workspace does not fetch the flatcc-zephyr module. To
-  run them from a workspace that has it:
-
-  ```bash
-  python3 $ZEPHYR_BASE/scripts/twister -T tests/unit/doc_basic -p native_sim \
-          --extra-args=CONFIG_FLATCC=y --extra-args=CONFIG_ZDB_FLATBUFFERS=y
-  ```
 - Reboot persistence is approximated with `zdb_deinit()`/`zdb_init()` cycles
   against a backend that stays mounted; a real power cycle is only exercised by
   the hardware suite. Concurrent multi-thread access is not simulated.
