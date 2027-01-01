@@ -23,7 +23,7 @@ the real Kconfig — no source-inclusion or fake `CONFIG_*` definitions.
 | `unit/shell_fcb` | `zephyrdb.unit.shell_fcb` | FCB on `storage_partition` | The `zdb ts` commands on the FCB backend: append and read to the end of the log, flush as a no-op, and unsupported commands reported as such |
 | `integration/workflows` | `zephyrdb.integration.workflows` | ZMS + LittleFS | KV/TS/DOC on one instance, single-stream semantics, independent cursors, health, stats export/validate |
 | `samples/verify` | `zephyrdb.samples.verify` | ZMS + LittleFS | The critical path of each sample (kv_basic, ts_basic, doc_basic) |
-| `upgrade/storage` | `zephyrdb.upgrade.storage.zms`, `.nvs`, `.fcb` | ZMS or NVS, LittleFS or FCB | Stored data stays readable and writable across Zephyr releases: KV after garbage collection, deletes and the key index; time-series samples and watermark (standard records, compact records in bounded streams, and FCB, which has no watermark); documents of every field type. See [Storage upgrades](#storage-upgrades) |
+| `upgrade/storage` | `zephyrdb.upgrade.storage.zms`, `.nvs`, `.fcb` | ZMS or NVS, LittleFS or FCB | Stored data stays readable and writable across Zephyr releases: KV after garbage collection, deletes and the key index; time-series samples and watermark (standard records, compact records in bounded streams, and FCB, which has no watermark); documents of every field type. See "Storage upgrades" below |
 | `hardware/persistence_nrf52840dk` | `zephyrdb.hardware.persistence` | NVS + LittleFS on real flash | KV close/reopen persistence, TS append-log growth, recovery, multi-field DOC persistence. `build_only` in CI. |
 
 `unit/kv_common/` holds the KV suite source shared by the ZMS and NVS apps.
