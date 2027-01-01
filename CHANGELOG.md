@@ -3,6 +3,15 @@
 Notable changes per release. ZephyrDB is 0.x: the API may change between minor
 releases. On-disk formats are versioned and readers accept older ones.
 
+## Unreleased
+
+### Fixed
+
+- The FCB setup of the `ts_basic` sample (`prj_fcb.conf`) works on the nRF52840
+  DK. It pointed at the bootloader partition, so opening the stream failed with
+  `ZDB_ERR_NOMEM` before anything was written. It now uses `storage_partition`
+  and reads its samples back.
+
 ## v0.8.1
 
 Maintenance release. No API or on-disk format changes. Requires Zephyr v4.4.0 or

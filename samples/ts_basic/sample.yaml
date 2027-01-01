@@ -1,0 +1,25 @@
+sample:
+  name: ZephyrDB time-series sample
+
+common:
+  tags:
+    - zephyrdb
+    - samples
+    - ts
+  integration_platforms:
+    - native_sim
+
+tests:
+  zephyrdb.samples.ts_basic.fcb:
+    extra_args: OVERLAY_CONFIG=prj_fcb.conf
+    extra_configs:
+      # storage_partition on native_sim. prj_fcb.conf is for the nRF52840 DK.
+      - CONFIG_ZDB_TS_FCB_FLASH_AREA_ID=4
+    harness: console
+    harness_config:
+      type: one_line
+      regex:
+        - "TS sample PASS: last=100 points=1"
+    platform_allow:
+      - native_sim
+    timeout: 20

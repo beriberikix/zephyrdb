@@ -85,7 +85,12 @@ This page covers the complete option surface, grouped as in the Kconfig menus.
 - `CONFIG_ZDB_TS_MAX_RECOVERY_TRUNCATE_BYTES` (default 4096, LittleFS):
   safety cap for automatic truncation; 0 disables the cap
 - `CONFIG_ZDB_TS_FCB_FLASH_AREA_ID` / `CONFIG_ZDB_TS_FCB_SECTOR_COUNT`
-  (FCB backend): flash area wiring
+  (defaults 0 / 4, FCB backend): the partition that holds the log. The ID is the
+  partition's `PARTITION_ID()`, which follows devicetree order and differs
+  between boards; on many boards 0 is the bootloader partition. Check it with
+  `BUILD_ASSERT(CONFIG_ZDB_TS_FCB_FLASH_AREA_ID == PARTITION_ID(storage_partition))`.
+  The sector count must be at least the number of flash sectors in the
+  partition, or opening a stream returns `ZDB_ERR_NOMEM`.
 
 ## Storage Integration
 

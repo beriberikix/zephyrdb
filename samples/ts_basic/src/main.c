@@ -3,6 +3,13 @@
 
 #include "zephyrdb.h"
 
+#if defined(CONFIG_ZDB_TS_BACKEND_FCB)
+#include <zephyr/storage/flash_map.h>
+
+BUILD_ASSERT(CONFIG_ZDB_TS_FCB_FLASH_AREA_ID == PARTITION_ID(storage_partition),
+             "Set CONFIG_ZDB_TS_FCB_FLASH_AREA_ID to the ID of storage_partition");
+#endif
+
 static const zdb_cfg_t g_cfg = {
     .kv_backend_fs = NULL,
     .lfs_mount_point = CONFIG_ZDB_LFS_MOUNT_POINT,
@@ -23,8 +30,13 @@ int main(void)
         .ts_ms = (uint64_t)k_uptime_get(),
         .value = 100,
     };
-    zdb_ts_agg_result_t agg;
     zdb_ts_window_t window = ZDB_TS_WINDOW_ALL;
+#if defined(CONFIG_ZDB_TS_BACKEND_FCB)
+    zdb_cursor_t cursor;
+    unsigned int points = 0U;
+#else
+    zdb_ts_agg_result_t agg;
+#endif
 
     rc = zdb_init(&g_db, &g_cfg);
     if (rc != ZDB_OK) {
@@ -56,12 +68,28 @@ int main(void)
         return 1;
     }
 
+#if defined(CONFIG_ZDB_TS_BACKEND_FCB)
+    /* FCB has no aggregate queries, so walk the stream instead. */
+    rc = zdb_ts_cursor_open(&stream, window, NULL, NULL, &cursor);
+    if (rc == ZDB_OK) {
+        while ((rc = zdb_ts_cursor_next_sample(&cursor, &sample)) == ZDB_OK) {
+            points++;
+        }
+        (void)zdb_cursor_close(&cursor);
+    }
+    if (rc == ZDB_ERR_NOT_FOUND) {
+        printk("TS sample PASS: last=%lld points=%u\n", (long long)sample.value, points);
+    } else {
+        printk("TS sample: reading the stream failed rc=%d\n", (int)rc);
+    }
+#else
     rc = zdb_ts_query_aggregate(&stream, window, ZDB_TS_AGG_AVG, &agg);
     if (rc == ZDB_OK) {
         printk("TS sample PASS: avg=%f points=%u\n", agg.value, agg.points);
     } else {
         printk("TS sample: aggregate query returned rc=%d\n", (int)rc);
     }
+#endif
 
     (void)zdb_ts_close(&stream);
     (void)zdb_deinit(&g_db);
