@@ -61,9 +61,15 @@ manifest:
       revision: v0.8.0
 ```
 
-Before moving devices with stored data to a new Zephyr series, test the upgrade
-on your hardware with a copy of real data. The automated suites start from empty
-storage, so they do not cover data written under an earlier Zephyr release.
+### Upgrading devices with stored data
+
+Data written under one supported Zephyr release can be read and updated under a
+newer one. CI checks this on simulated flash for key-value data on ZMS and NVS,
+time-series data on LittleFS and FCB, and documents on LittleFS. Moving to an
+older Zephyr release is not covered.
+
+Before upgrading devices in the field, test on your hardware with a copy of real
+data.
 
 ## How releases are tested
 
@@ -71,7 +77,8 @@ Each version runs the test suites and samples on `native_sim` and builds the
 hardware suite for the nRF52840 DK. The `native_sim` run includes the
 FlatBuffers export tests and samples, built with the
 [flatcc-zephyr](https://github.com/beriberikix/flatcc-zephyr) release pinned in
-`west.yml`.
+`west.yml`. Storage written under each supported release in the run is then used
+under every newer one.
 
 | When | Zephyr versions |
 |---|---|

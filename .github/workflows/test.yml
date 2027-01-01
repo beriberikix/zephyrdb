@@ -96,6 +96,24 @@ jobs:
           --extra-args=EXTRA_ZEPHYR_MODULES="$FLATCC_ZEPHYR_DIR" \
           --extra-args=CONFIG_FLATCC=y --extra-args=CONFIG_ZDB_FLATBUFFERS=y
 
+    - name: Collect storage upgrade images
+      if: matrix.zephyr != 'main'
+      run: |
+        find twister-out -path '*/zephyrdb.upgrade.storage.*/zephyr/zephyr.exe' |
+        while read -r exe; do
+          variant="$(basename "$(dirname "$(dirname "$exe")")")"
+          install -D "$exe" "upgrade-images/$ZEPHYR_REVISION/$variant/zephyr.exe"
+        done
+
+    - name: Upload storage upgrade images
+      if: matrix.zephyr != 'main'
+      uses: actions/upload-artifact@v4
+      with:
+        name: upgrade-images-${{ matrix.zephyr }}
+        path: upgrade-images/
+        if-no-files-found: error
+        retention-days: 1
+
     - name: Build and run samples (native_sim)
       run: |
         python3 "$ZEPHYR_BASE/scripts/twister" -T samples -p native_sim -v --inline-logs
@@ -109,6 +127,31 @@ jobs:
           twister-out/
           twister-out-flatcc/
         retention-days: 14
+
+  # Write storage under each release, then use it under every newer one.
+  storage_upgrade:
+    name: Storage upgrades between Zephyr releases
+    runs-on: ubuntu-latest
+    needs: native_sim_tests
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install 32-bit runtime
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libc6-i386
+
+    - name: Download storage upgrade images
+      uses: actions/download-artifact@v4
+      with:
+        pattern: upgrade-images-*
+        path: upgrade-images
+        merge-multiple: true
+
+    - name: Run upgrades
+      run: python3 tests/upgrade/run_pairs.py upgrade-images
 
   hardware_build:
     name: Hardware build gate (nRF52840 DK, Zephyr ${{ matrix.zephyr }})
@@ -164,16 +207,18 @@ jobs:
   test_summary:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [native_sim_tests, hardware_build]
+    needs: [native_sim_tests, storage_upgrade, hardware_build]
     if: always()
 
     steps:
     - name: Check test status
       run: |
         echo "native_sim suites: ${{ needs.native_sim_tests.result }}"
+        echo "storage upgrades:  ${{ needs.storage_upgrade.result }}"
         echo "hardware build:    ${{ needs.hardware_build.result }}"
         echo "Details: see the twister-out artifacts on the native_sim jobs."
         if [ "${{ needs.native_sim_tests.result }}" != "success" ] || \
+           [ "${{ needs.storage_upgrade.result }}" != "success" ] || \
            [ "${{ needs.hardware_build.result }}" != "success" ]; then
           exit 1
         fi

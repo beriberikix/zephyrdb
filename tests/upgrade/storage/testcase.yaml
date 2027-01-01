@@ -1,0 +1,34 @@
+common:
+  harness: ztest
+  tags:
+    - zephyrdb
+    - upgrade
+  platform_allow:
+    - native_sim
+tests:
+  # Between them the variants cover both KV backends, both time-series
+  # backends, and both LittleFS time-series layouts.
+  zephyrdb.upgrade.storage.zms:
+    extra_configs:
+      - CONFIG_ZMS=y
+      - CONFIG_ZDB_KV_BACKEND_ZMS=y
+      - CONFIG_ZDB_TS_BACKEND_LITTLEFS=y
+  zephyrdb.upgrade.storage.nvs:
+    extra_configs:
+      - CONFIG_NVS=y
+      - CONFIG_ZDB_KV_BACKEND_NVS=y
+      - CONFIG_ZDB_TS_BACKEND_LITTLEFS=y
+      - CONFIG_ZDB_TS_DELTA_ENCODING=y
+      - CONFIG_ZDB_TS_ROLLOVER=y
+      - CONFIG_ZDB_TS_ROLLOVER_SEGMENT_BYTES=512
+      - CONFIG_ZDB_TS_ROLLOVER_MAX_SEGMENTS=4
+      - CONFIG_ZDB_TS_INGEST_BUFFER_BYTES=256
+      - CONFIG_ZDB_TS_INGEST_SLAB_BLOCK_SIZE=256
+  zephyrdb.upgrade.storage.fcb:
+    extra_configs:
+      - CONFIG_ZMS=y
+      - CONFIG_ZDB_KV_BACKEND_ZMS=y
+      - CONFIG_FCB=y
+      - CONFIG_ZDB_TS_BACKEND_FCB=y
+      # fcb_partition; src/main.c checks the number.
+      - CONFIG_ZDB_TS_FCB_FLASH_AREA_ID=5

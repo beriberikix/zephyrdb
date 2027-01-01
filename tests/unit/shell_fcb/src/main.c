@@ -6,21 +6,21 @@
  * part of the `zdb ts` surface cannot be served on it, and the shell has to
  * report that rather than claim success.
  *
- * This suite is build_only (see testcase.yaml): FCB needs a real flash area,
- * which native_sim's partition layout does not provide. Building it is still
- * worth doing — it is the only configuration in the repository that compiles
- * the FCB code paths at all, and they had gone stale before it existed. Run
- * the assertions below on a board with an FCB flash area to exercise them.
+ * The log lives on storage_partition.
  */
 
 #include <zephyr/kernel.h>
 #include <zephyr/ztest.h>
 #include <zephyr/shell/shell.h>
 #include <zephyr/shell/shell_dummy.h>
+#include <zephyr/storage/flash_map.h>
 #include <errno.h>
 #include <string.h>
 
 #include "zephyrdb.h"
+
+BUILD_ASSERT(CONFIG_ZDB_TS_FCB_FLASH_AREA_ID == PARTITION_ID(storage_partition),
+	     "FCB is not on storage_partition");
 
 static const struct shell *g_sh;
 static char g_out[CONFIG_SHELL_BACKEND_DUMMY_BUF_SIZE];
