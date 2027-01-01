@@ -43,7 +43,10 @@ west build -p always -s samples/ts_basic -b nrf52840dk/nrf52840 -- -DOVERLAY_CON
 Notes:
 
 - Filesystem-backed paths require a valid `CONFIG_ZDB_LFS_MOUNT_POINT`.
-- FCB mode is intended for flash-map based storage and has backend-specific behavior.
+- FCB mode stores the stream directly on `storage_partition`. `prj_fcb.conf` is
+  set up for the nRF52840 DK; the build stops if the flash area ID does not match
+  the board's `storage_partition`. FCB has no aggregate queries, so the sample
+  reads the samples back instead.
 
 ### doc_basic
 

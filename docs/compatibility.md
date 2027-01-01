@@ -68,6 +68,11 @@ newer one. CI checks this on simulated flash for key-value data on ZMS and NVS,
 time-series data on LittleFS and FCB, and documents on LittleFS. Moving to an
 older Zephyr release is not covered.
 
+If you store time-series data on FCB, check `CONFIG_ZDB_TS_FCB_FLASH_AREA_ID`
+when you change Zephyr releases. The ID of a partition can change, and the old
+number may then select a different partition. See the
+[configuration reference](configuration.md) for a build-time check.
+
 Before upgrading devices in the field, test on your hardware with a copy of real
 data.
 
