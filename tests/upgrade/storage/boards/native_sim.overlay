@@ -1,10 +1,10 @@
 /*
- * LittleFS partition and fstab automount for native_sim.
+ * LittleFS partition with fstab automount, and FCB partition, for native_sim.
  *
  * The base native_sim DTS provides a 2 MB simulated flash with partitions
  * up to 0x100000.  This overlay adds a 256 KB LittleFS partition in the
  * remaining space and an fstab entry so the filesystem is mounted
- * automatically at boot.
+ * automatically at boot, followed by a 16 KB partition for the FCB backend.
  */
 
 &flash0 {
@@ -16,6 +16,11 @@
 		lfs_partition: partition@100000 {
 			label = "lfs";
 			reg = <0x100000 0x40000>;
+		};
+
+		fcb_partition: partition@140000 {
+			label = "fcb";
+			reg = <0x140000 0x4000>;
 		};
 	};
 };

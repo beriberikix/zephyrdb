@@ -65,8 +65,8 @@ manifest:
 
 Data written under one supported Zephyr release can be read and updated under a
 newer one. CI checks this on simulated flash for key-value data on ZMS and NVS,
-and for time-series and document data on LittleFS. Time-series data on FCB is
-not covered, and neither is moving to an older Zephyr release.
+time-series data on LittleFS and FCB, and documents on LittleFS. Moving to an
+older Zephyr release is not covered.
 
 Before upgrading devices in the field, test on your hardware with a copy of real
 data.

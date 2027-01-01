@@ -36,6 +36,11 @@ static struct zms_fs g_backend;
 static struct nvs_fs g_backend;
 #endif
 
+#if defined(CONFIG_ZDB_TS_BACKEND_FCB)
+BUILD_ASSERT(CONFIG_ZDB_TS_FCB_FLASH_AREA_ID == PARTITION_ID(fcb_partition),
+	     "FCB is not on fcb_partition");
+#endif
+
 /* Enough rewrites to recycle every KV sector several times. */
 #define KV_KEYS    24U
 #define KV_ROUNDS  40U
@@ -306,7 +311,10 @@ ZTEST(upgrade, test_1_write)
 
 	zassert_equal(zdb_ts_open(&g_db, "metrics", &ts), ZDB_OK);
 	ts_append(&ts, 0U, TS_SAMPLES);
-	zassert_equal(zdb_ts_watermark_set(&ts, TS_WATERMARK), ZDB_OK);
+	/* FCB keeps no watermark. */
+	if (IS_ENABLED(CONFIG_ZDB_TS_BACKEND_LITTLEFS)) {
+		zassert_equal(zdb_ts_watermark_set(&ts, TS_WATERMARK), ZDB_OK);
+	}
 	count = ts_check(&ts, TS_SAMPLES);
 	zassert_equal(zdb_ts_close(&ts), ZDB_OK);
 
@@ -347,10 +355,12 @@ ZTEST(upgrade, test_2_verify)
 	zassert_equal(zdb_ts_open(&g_db, "metrics", &ts), ZDB_OK);
 	count = ts_check(&ts, TS_SAMPLES);
 	zassert_equal(count, stored, "%u samples, %u were stored", count, stored);
-	zassert_equal(zdb_ts_watermark_get(&ts, &mark), ZDB_OK);
-	zassert_equal(mark, TS_WATERMARK);
-	zassert_equal(zdb_ts_recover_stream(&ts, &truncated), ZDB_OK);
-	zassert_equal(truncated, 0U, "recovery truncated %zu bytes", truncated);
+	if (IS_ENABLED(CONFIG_ZDB_TS_BACKEND_LITTLEFS)) {
+		zassert_equal(zdb_ts_watermark_get(&ts, &mark), ZDB_OK);
+		zassert_equal(mark, TS_WATERMARK);
+		zassert_equal(zdb_ts_recover_stream(&ts, &truncated), ZDB_OK);
+		zassert_equal(truncated, 0U, "recovery truncated %zu bytes", truncated);
+	}
 	zassert_equal(zdb_ts_close(&ts), ZDB_OK);
 
 	doc_check("keep", 1234567890123LL);

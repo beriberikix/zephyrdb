@@ -18,6 +18,14 @@ releases. On-disk formats are versioned and readers accept older ones.
 - The FlatBuffers export tests and samples are now tested on every supported
   Zephyr release.
 
+### Fixed
+
+- Reading an FCB time-series stream to its end finishes with
+  `ZDB_ERR_NOT_FOUND`, as on LittleFS. It used to report
+  `ZDB_ERR_UNSUPPORTED`, so every complete read of an FCB stream looked like a
+  failure, including `zdb ts read`. The FCB test suite now runs in CI instead of
+  only being built.
+
 ## v0.8.0
 
 Support for multiple Zephyr releases. No API or on-disk format changes. Requires

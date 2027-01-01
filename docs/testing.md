@@ -25,7 +25,7 @@ For supported Zephyr versions, see [Zephyr Compatibility](compatibility.md).
 | Build and link validation | Yes | Yes |
 | NVS backend runtime behavior | Yes (flash simulator) | Yes |
 | ZMS backend runtime behavior | Yes (flash simulator) | Yes |
-| FCB backend runtime behavior | Limited | Yes |
+| FCB backend runtime behavior | Yes (flash simulator) | Yes |
 | LittleFS-backed TS or DOC validation | Yes (flash simulator) | Yes |
 | SD card overlays | No | Yes |
 | Power-loss / reboot persistence | Approximated (deinit/init cycle) | Yes (manual two-run check) |
