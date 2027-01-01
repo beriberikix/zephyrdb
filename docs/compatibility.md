@@ -58,7 +58,7 @@ manifest:
     - name: zephyrdb
       url: https://github.com/beriberikix/zephyrdb
       path: modules/lib/zephyrdb
-      revision: v0.8.0
+      revision: v0.8.1
 ```
 
 ### Upgrading devices with stored data
