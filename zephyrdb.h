@@ -34,10 +34,10 @@ extern "C"
 /** @brief Minor version of this library. */
 #define ZDB_VERSION_MINOR 8
 /** @brief Patch version of this library. */
-#define ZDB_VERSION_PATCH 0
+#define ZDB_VERSION_PATCH 1
 
 /** @brief Version as a printable "MAJOR.MINOR.PATCH" string. */
-#define ZDB_VERSION_STRING "0.8.0"
+#define ZDB_VERSION_STRING "0.8.1"
 
 /** @} */ /* zdb_version */
 
