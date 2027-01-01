@@ -13,6 +13,8 @@ releases. On-disk formats are versioned and readers accept older ones.
   and reads its samples back.
 - The `ts_basic` sample prints the average as a number. It printed `avg=%f`
   because floating-point formatting was not enabled.
+- The `ts_basic` sample no longer overflows its main stack on Arm boards when it
+  stores to LittleFS.
 
 ## v0.8.1
 
