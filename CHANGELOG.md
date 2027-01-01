@@ -11,6 +11,8 @@ releases. On-disk formats are versioned and readers accept older ones.
   DK. It pointed at the bootloader partition, so opening the stream failed with
   `ZDB_ERR_NOMEM` before anything was written. It now uses `storage_partition`
   and reads its samples back.
+- The `ts_basic` sample prints the average as a number. It printed `avg=%f`
+  because floating-point formatting was not enabled.
 
 ## v0.8.1
 
